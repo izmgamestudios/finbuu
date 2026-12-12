@@ -1,0 +1,95 @@
+# .github/workflows/mobile-android.yml
+# Builds the Capacitor Android app from public/ (the same web client the server ships).
+#  - every run: debug APK (install on a phone for testing)
+#  - when the signing secrets exist: signed release AAB for Google Play
+# Secrets (Settings → Secrets → Actions): ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+# Variable (optional): FINBUU_SERVER (defaults to https://finbuu.ortakofis.org)
+name: Mobile (Android)
+
+on:
+  push:
+    branches: [main]
+    paths: ['public/**', 'mobile/**', 'package-lock.json', '.github/workflows/mobile-android.yml']
+  pull_request:
+    paths: ['public/**', 'mobile/**', '.github/workflows/mobile-android.yml']
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'versionName (e.g. 1.0.0)'
+        required: false
+        default: ''
+
+concurrency:
+  group: mobile-android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FINBUU_SERVER: ${{ vars.FINBUU_SERVER || 'https://finbuu.ortakofis.org' }}
+      FINBUU_VERSION_CODE: ${{ github.run_number }}
+      FINBUU_VERSION_NAME: ${{ inputs.version_name || format('1.0.{0}', github.run_number) }}
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install web client deps (vendor libs + socket.io client)
+        run: npm ci --omit=dev
+
+      - name: Install Capacitor deps
+        working-directory: mobile
+        run: npm ci
+
+      - name: Build www and sync Android
+        working-directory: mobile
+        run: npm run build && npx cap sync android
+
+      - name: Debug APK
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finbuu-debug-${{ env.FINBUU_VERSION_NAME }}
+          path: mobile/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - name: Signed release AAB
+        if: ${{ github.event_name != 'pull_request' && env.HAS_KEYSTORE == 'true' }}
+        working-directory: mobile/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          FINBUU_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          FINBUU_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          FINBUU_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export FINBUU_KEYSTORE_PATH="$RUNNER_TEMP/finbuu-upload.jks"
+          echo "$KEYSTORE_B64" | base64 -d > "$FINBUU_KEYSTORE_PATH"
+          ./gradlew --no-daemon bundleRelease
+          rm -f "$FINBUU_KEYSTORE_PATH"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('mobile/android/app/build/outputs/bundle/release/*.aab') != '' }}
+        with:
+          name: finbuu-release-${{ env.FINBUU_VERSION_NAME }}
+          path: mobile/android/app/build/outputs/bundle/release/*.aab
+          retention-days: 30

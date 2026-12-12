@@ -9,3 +9,5 @@ docs
 *.md
 Dockerfile
 .dockerignore
+unity
+mobile

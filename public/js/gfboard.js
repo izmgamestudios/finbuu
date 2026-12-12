@@ -42,12 +42,12 @@ export function createBoardUi({ el, btn, toast, loadJSON, saveJSON, onChange, fa
   async function publish(bar) {
     try {
       let res = null;
-      if (share?.id) res = await fetch(`/api/boards/${share.id}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ editKey: share.editKey, board }) });
-      if (!res || res.status === 403 || res.status === 404) res = await fetch('/api/boards', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ board }) });
+      if (share?.id) res = await fetch(FINBUU.apiUrl(`/api/boards/${share.id}`), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ editKey: share.editKey, board }) });
+      if (!res || res.status === 403 || res.status === 404) res = await fetch(FINBUU.apiUrl('/api/boards'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ board }) });
       if (res.status === 429) return toast(U('rate'));
       const j = await res.json(); if (!j.ok) return toast(U('failed'));
       if (j.id) { share = { id: j.id, editKey: j.editKey }; saveJSON('gamfedShare', share); onChange?.(); }
-      const url = `${location.origin}/b/${share.id}`; try { await navigator.clipboard?.writeText(url); toast(U('copied')); } catch { toast(U('published')); }
+      const url = `${FINBUU.publicUrl}/b/${share.id}`; try { await navigator.clipboard?.writeText(url); toast(U('copied')); } catch { toast(U('published')); }
       renderBar(bar, bar._ctx);
     } catch { toast(U('failed')); }
   }
@@ -58,7 +58,7 @@ export function createBoardUi({ el, btn, toast, loadJSON, saveJSON, onChange, fa
     bar.append(el('b', U('export') + ':'), btn(U('png'), img('png')), btn(U('jpg'), img('jpg')),
       btn(U('pdf'), async () => { download(await pdfFromCanvases(allPages(board, boardLabels())), `${name()}.pdf`); }),
       btn(share?.id ? U('updateLink') : U('link'), () => publish(bar), { primary: true }));
-    if (share?.id) { const url = `${location.origin}/b/${share.id}`; const a = el('a', url); a.href = url; a.target = '_blank'; a.rel = 'noopener'; bar.append(a, btn(U('copy'), async () => { try { await navigator.clipboard.writeText(url); toast(U('copied')); } catch { prompt(U('copy'), url); } })); }
+    if (share?.id) { const url = `${FINBUU.publicUrl}/b/${share.id}`; const a = el('a', url); a.href = url; a.target = '_blank'; a.rel = 'noopener'; bar.append(a, btn(U('copy'), async () => { try { await navigator.clipboard.writeText(url); toast(U('copied')); } catch { prompt(U('copy'), url); } })); }
     bar.append(el('small', U('linkNote'), 'muted'));
   }
   const exportBar = ctx => { const bar = el('div', null, 'row'); bar.style.cssText = 'flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px'; renderBar(bar, ctx); return bar; };

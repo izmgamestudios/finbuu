@@ -7,7 +7,7 @@ export function createAccountUi({ el, btn, toast, openModal, closeModal, socket,
   const authHeaders = () => ({ 'content-type': 'application/json', authorization: 'Bearer ' + token });
   const api = async (path, body, method = 'POST', auth = false) => {
     try {
-      const r = await fetch('/api/account' + path, { method, headers: auth ? authHeaders() : { 'content-type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body || {}) });
+      const r = await fetch(FINBUU.apiUrl('/api/account' + path), { method, headers: auth ? authHeaders() : { 'content-type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body || {}) });
       const j = await r.json().catch(() => ({ ok: false })); j.status = r.status; return j;
     } catch { return { ok: false, error: 'network' }; }
   };

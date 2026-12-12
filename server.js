@@ -39,9 +39,24 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'same-origin');
   next();
 });
+// Mobile app (Capacitor) loads the client from its own origin and calls this server cross-origin.
+// Only the app origins are allowed (not '*'); admin routes never get CORS. Override with CORS_ORIGINS=a,b
+const APP_ORIGINS = new Set((process.env.CORS_ORIGINS || 'capacitor://localhost,https://localhost').split(',').map(s => s.trim()).filter(Boolean));
+app.use(['/api', '/data', '/locales'], (req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && APP_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'content-type,authorization');
+    res.setHeader('Access-Control-Max-Age', '600');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+  }
+  next();
+});
 const server = http.createServer(app);
 // perMessageDeflate: snapshots are repetitive JSON, compression cuts bandwidth ~5-10x for 30-50 player rooms
-const io = new Server(server, { maxHttpBufferSize: 1e6, perMessageDeflate: { threshold: 1024 } });
+const io = new Server(server, { maxHttpBufferSize: 1e6, perMessageDeflate: { threshold: 1024 }, cors: { origin: [...APP_ORIGINS], methods: ['GET', 'POST'] } });
 // building content (Open Source catalog, Grants, GamFed): admin override first, committed default otherwise
 app.get('/data/:name.json', (req, res, next) => { const doc = CONTENT.NAMES.includes(req.params.name) ? CONTENT.read(req.params.name) : null; if (!doc) return next(); res.set('Cache-Control', 'no-cache'); res.json(doc); });
 // Sprint 28: GamFed boards shared by link (read-only page /b/:id)
