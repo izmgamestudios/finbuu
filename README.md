@@ -82,8 +82,11 @@ public/locales/*.json  # tr / en translations
 - Sunucu tüm metinleri **çeviri anahtarı** olarak gönderir; aynı odada farklı dillerde oynanabilir.
 - Admin girişi: `ADMIN_EMAIL` + şifre. İlk şifre `ADMIN_TOKEN`, ilk girişte değiştirilmesi zorunlu. Hash `data/admin.json` dosyasında (git dışı, 600 izin); 5 hatalı denemede 15 dk kilit.
 
+## 📱 Mobil Uygulama / Mobile App
+Aynı web istemcisi PWA olarak kurulabilir ve Capacitor ile iOS/Android uygulaması olarak paketlenir: [mobile/README.md](mobile/README.md) · mağaza planı: [docs/MOBIL-YAYIN.md](docs/MOBIL-YAYIN.md).
+
 ## 🎮 Unity İstemcisi / Unity Client
-Aynı sunucuya bağlanan Unity 6 (2D, URP) istemcisi: [unity/README.md](unity/README.md). Web ve Unity oyuncuları aynı odada oynar.
+Aynı sunucuya bağlanan Unity 6 (2D, URP) istemcisi: [unity/README.md](unity/README.md). Sprint U1'de bekletiliyor: mobil dağıtım Capacitor ile yapılıyor.
 
 ## 🗺 Yol Haritası / Roadmap
 - [ ] Kalıcı veritabanı (PocketBase veya Supabase)

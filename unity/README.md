@@ -1,5 +1,7 @@
 # 🎮 Finbuu Unity Client
 
+> **Durum: U1'de bekletiliyor.** Mobil mağaza dağıtımı Capacitor ile web istemcisinden yapılıyor ([docs/MOBIL-YAYIN.md](../docs/MOBIL-YAYIN.md)). Unity, native performans ya da 3D ihtiyacı doğarsa U2'den devam eder.
+
 Mevcut Node/socket.io sunucusuna (`server.js`) bağlanan **Unity 6 (2D, URP)** istemcisi. Sunucu tek doğruluk kaynağı olarak kalır (ekonomi, NPC, odalar, admin). Web istemcisi de çalışmaya devam eder: **aynı odada web ve Unity oyuncuları birlikte oynar**.
 
 ## Mimari

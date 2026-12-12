@@ -118,6 +118,12 @@ function renderSeed() {
 
 // ---------- Navigation ----------
 const openDrawer = v => { $('drawer').classList.toggle('open', v); $('scrim').classList.toggle('show', v); };
+// Android back button (js/native.js): close the top layer first; false = nothing to close (the app is minimised)
+window.finbuuBack = () => {
+  if ($('modal').style.display === 'flex') { if (modalClosable) closeModal(); return true; }
+  if ($('drawer').classList.contains('open')) { openDrawer(false); return true; }
+  return false;
+};
 $('menuBtn').onclick = () => openDrawer(true);
 
 // ---------- Theme: system / light / dark ----------
@@ -202,7 +208,8 @@ $('recAudio').onclick = $('recVideo').onclick = () => toast(t('ui.premiumAlert',
 $('boardBtn').onclick = () => toggleBoard();
 
 // ---------- Socket ----------
-const socket = io({ transports: ['websocket', 'polling'] });
+const SOCKET_OPTS = { transports: ['websocket', 'polling'] };
+const socket = FINBUU.api ? io(FINBUU.api, SOCKET_OPTS) : io(SOCKET_OPTS);   // native app: hosted server (see js/env.js)
 socket.on('seed', s => {
   seed = s; setStreet(s.street); setProjects(s.projects); buildings = layout(state); renderSeed();
   if (!joined && modalOpen && $('modalBody').dataset.modes) showModes(); // seed (cities) arrived after the mode screen opened
@@ -285,7 +292,7 @@ function renderRoomBar() {
   if (show) $('roomInfo').textContent = (isPres() ? '🎤 ' + t('ui.presentationMode') + ' · ' : '') + t('ui.roomInfo', { room: joined.roomId, pin: joined.pin });
 }
 $('copyLink').onclick = async () => {
-  const link = `${location.origin}/?room=${encodeURIComponent(joined.roomId)}`;
+  const link = `${FINBUU.publicUrl}/?room=${encodeURIComponent(joined.roomId)}`;
   try { await navigator.clipboard.writeText(link); toast(t('ui.copied')); } catch { prompt(t('ui.copyLink'), link); }
 };
 
@@ -971,6 +978,8 @@ function openA11y() {
   });
 }
 $('dwA11y').onclick = () => { openDrawer(false); openA11y(); };
+// privacy policy + account deletion steps (store requirement); in the app js/native.js opens it in the system browser
+$('dwPrivacy').onclick = () => { const a = el('a'); a.href = `${FINBUU.publicUrl}/privacy.html?lang=${i18next.language || 'tr'}`; a.target = '_blank'; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); };
 $('skipLink').onclick = e => { e.preventDefault(); cv.focus?.(); };
 cv.tabIndex = 0; cv.setAttribute('aria-label', 'Finbuu');
 // dialogs: Esc closes, Tab stays inside, focus returns to the element that opened it
@@ -1753,7 +1762,7 @@ const dataCache = {};
 socket.on('contentUpdated', () => { for (const k of Object.keys(dataCache)) delete dataCache[k]; });  // admin edited building content
 function loadData(name, cb) {
   if (dataCache[name]) return cb(dataCache[name]);
-  fetch(`/data/${name}.json`).then(r => r.json()).then(d => { dataCache[name] = d; cb(d); }).catch(() => toast(t('ui.dataError')));
+  fetch(FINBUU.apiUrl(`/data/${name}.json`)).then(r => r.json()).then(d => { dataCache[name] = d; cb(d); }).catch(() => toast(t('ui.dataError')));
 }
 const wikiUi = createWiki({ el, btn: (...x) => btn(...x), t, L10, loadData, goBuilding: k => goToBuildingKind(k), showTab: k => showTab(k), closeModal: () => closeModal() });
 const safeUrl = u => (typeof u === 'string' && /^https:\/\//.test(u) ? u : null);
@@ -3405,3 +3414,8 @@ if (new URLSearchParams(location.search).has('debug')) {
   requestAnimationFrame(frame);
   showModes();
 })();
+
+// ---------- PWA: offline shell + "add to home screen" (web only; the native app ships its files) ----------
+if (!FINBUU.native && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(err => console.warn('sw', err)));
+}
