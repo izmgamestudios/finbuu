@@ -82,6 +82,9 @@ public/locales/*.json  # tr / en translations
 - Sunucu tüm metinleri **çeviri anahtarı** olarak gönderir; aynı odada farklı dillerde oynanabilir.
 - Admin girişi: `ADMIN_EMAIL` + şifre. İlk şifre `ADMIN_TOKEN`, ilk girişte değiştirilmesi zorunlu. Hash `data/admin.json` dosyasında (git dışı, 600 izin); 5 hatalı denemede 15 dk kilit.
 
+## 🎮 Unity İstemcisi / Unity Client
+Aynı sunucuya bağlanan Unity 6 (2D, URP) istemcisi: [unity/README.md](unity/README.md). Web ve Unity oyuncuları aynı odada oynar.
+
 ## 🗺 Yol Haritası / Roadmap
 - [ ] Kalıcı veritabanı (PocketBase veya Supabase)
 - [ ] Sesli/videolu fikirler için bulut depolama (ör. Cloudflare R2) — Premium
