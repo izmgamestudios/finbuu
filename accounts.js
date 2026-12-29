@@ -2,7 +2,8 @@
 // across rooms and devices. Passwords: scrypt; sessions: random token, only its SHA-256 is stored; recovery code replaces e-mail reset (no mail server yet).
 'use strict';
 const crypto = require('crypto'), fs = require('fs'), path = require('path');
-const FILE = path.join(__dirname, 'data', 'accounts.json');
+const { DATA_DIR } = require('./paths');
+const FILE = path.join(DATA_DIR, 'accounts.json');
 const MAX_ACCOUNTS = 20000, SESSION_MS = 30 * 864e5, MAX_SESSIONS = 5;
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
 let db = { accounts: {}, sessions: {} };

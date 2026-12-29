@@ -1,7 +1,8 @@
 // boards.js — GamFed boards shared by link (read-only page /b/:id). Stored in data/boards.json; edit needs the secret editKey.
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const FILE = path.join(__dirname, 'data', 'boards.json');
+const { DATA_DIR } = require('./paths');
+const FILE = path.join(DATA_DIR, 'boards.json');
 const LIM = { title: 80, toy: 300, bmc: 400, slideTitle: 80, slideBody: 600, slides: 12, max: 2000 };
 const TOY_N = 10, BMC = ['keyPartners', 'keyActivities', 'keyResources', 'valueProps', 'customerRelationships', 'channels', 'customerSegments', 'costStructure', 'revenueStreams'];
 const str = (v, n) => String(v ?? '').slice(0, n).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');

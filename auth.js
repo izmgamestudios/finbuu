@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-const DATA_DIR = path.join(__dirname, 'data');
+const { DATA_DIR } = require('./paths');
 const FILE = path.join(DATA_DIR, 'admin.json');
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const MIN_PASSWORD = 10;

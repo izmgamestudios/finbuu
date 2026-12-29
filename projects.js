@@ -2,8 +2,9 @@
 // Projects are created by the admin (defaults below) or by company founders; everything is validated here and persisted to data/projects.json.
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const { DATA_DIR } = require('./paths');
 const BOARDS = require('./boards');
-const FILE = path.join(__dirname, 'data', 'projects.json');
+const FILE = path.join(DATA_DIR, 'projects.json');
 const MAX = 12, MAX_FEEDBACK = 40, TOY_N = 10;
 const FB_KINDS = ['feedback', 'suggestion', 'question'], EXIT = ['none', 'seeking', 'sold'];
 

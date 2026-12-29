@@ -4,7 +4,8 @@
 // Layout rule: the START zone (home, guide, plaza, ...) is packed from x=0, the lots follow, the END zone (support buildings, car park, terminal) starts after the last lot.
 'use strict';
 const fs = require('fs'), path = require('path');
-const FILE = path.join(__dirname, 'data', 'street-config.json');
+const { DATA_DIR } = require('./paths');
+const FILE = path.join(DATA_DIR, 'street-config.json');
 const LOT_W = 200, LOT_GAP = 44, LOTS_GAP = 45, MIN_LOTS_X = 720, END_MARGIN = 90;
 // hmode: apt = height follows the number of flats, floors = ground + n floors, h = fixed pixel height
 const BUILTIN = {
