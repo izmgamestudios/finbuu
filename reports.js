@@ -128,7 +128,13 @@ function fullReport(rooms, { roomId, period = 'month' } = {}) {
     companies: ranked, employees };
 }
 
-const csvCell = v => { const s = v == null ? '' : String(v); return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+// Player-typed text (company / player names) must not run as a spreadsheet formula when an admin opens the export (CSV injection).
+// Only strings are neutralised, so negative numbers such as a loss of -21 stay numeric.
+const csvCell = v => {
+  let s = v == null ? '' : String(v);
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\n\r;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
 function toCSV(report) {
   const lines = [['type', 'room', 'name', 'status', 'score', 'period', 'revenue', 'investment', 'expenses', 'losses', 'dividends', 'tax', 'utilities', 'stampTax', 'accounting', 'profit', 'closingCash', 'employees', 'coins', 'xp', 'level', 'knowledge', 'success'].join(',')];
   for (const c of report.companies) for (const s of c.series)

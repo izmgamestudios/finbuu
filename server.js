@@ -1748,7 +1748,9 @@ io.on('connection', socket => {
 
   // ---------- Demo Day ----------
   socket.on('pitchGet', ({ cid } = {}, cb) => {
-    const c = street?.companies[cid]; if (!c || typeof cb !== 'function') return;
+    if (typeof cb !== 'function') return;
+    // canvas and pitch are stripped from the public snapshot: only the company's founders may read them
+    const c = founderOf(cid); if (!c) return cb(null);
     cb({ canvas: c.canvas || {}, pitch: c.pitch || '', readiness: readiness(street, c), offer: c.offer || null,
       cooldowns: { demo: c.demoAt != null ? c.demoAt + SEED.demoDay.demoCooldown : 0, angel: c.angelAt != null ? c.angelAt + SEED.demoDay.angelCooldown : 0 }, granted: !!c.granted, day: street.day || 0 });
   });
