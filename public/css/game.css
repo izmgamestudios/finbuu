@@ -493,6 +493,8 @@ nav button.active { color: var(--accent) !important; background: rgba(255, 183, 
   nav button.unread::before { content: ""; position: absolute; top: 8px; left: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--bad); border: 2px solid var(--nav) }
   nav button[data-tab="menu"] { margin-top: auto }
   main { padding-left: calc(var(--rail-w) + 12px) }
+  /* full-width strips between header and main sit beside the fixed rail, not under it */
+  #roomBar, #vehBar, #adBanner { margin-left: var(--rail-w) }
   /* one focus at a time: the street view shows the overview (chat + finance + profile), other tabs show their own card */
   #side .card { display: none }
   #side[data-view="street"] .card[data-panel="chat"], #side[data-view="street"] .card[data-panel="finance"], #side[data-view="street"] .card[data-panel="profile"],

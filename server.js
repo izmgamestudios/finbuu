@@ -7,6 +7,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const crypto = require('crypto');
 const path = require('path');
+const { DATA_DIR } = require('./paths');
 const fs = require('fs');
 
 // Load .env if present (Node >= 20.12 built-in, no dotenv dependency)
@@ -228,7 +229,7 @@ const snapshot = st => ({ id: st.id, mode: st.mode, day: st.day || 0, calendar: 
 // 'live' features change gameplay now; 'soon' features are only listed (voice/video arrive in Sprints 18-19) and cannot be switched on yet.
 const PREMIUM_FEATURES = [
   { key: 'cities', live: true }, { key: 'voiceChat', live: false }, { key: 'videoMeeting', live: false }, { key: 'mediaIdeas', live: false }, { key: 'onlineMode', live: false }];
-const PREMIUM_FILE = path.join(__dirname, 'data', 'premium.json');
+const PREMIUM_FILE = path.join(DATA_DIR, 'premium.json');
 const PREMIUM = Object.fromEntries(PREMIUM_FEATURES.map(f => [f.key, false]));
 for (const c of ECON.cityMap) c.baseStatus = c.status;
 function applyPremium() { for (const c of ECON.cityMap) if (c.baseStatus === 'premium') c.status = PREMIUM.cities ? 'open' : 'premium'; }
@@ -240,7 +241,7 @@ function savePremium() { try { fs.mkdirSync(path.dirname(PREMIUM_FILE), { recurs
 loadPremium();
 
 // ---------- TOOLS BALANCE CONFIG (Sprint 21c): admin can tune the open-source tools economy; persisted in data/tools-config.json ----------
-const TOOLS_CFG_FILE = path.join(__dirname, 'data', 'tools-config.json');
+const TOOLS_CFG_FILE = path.join(DATA_DIR, 'tools-config.json');
 try { TOOLS.setConfig(JSON.parse(fs.readFileSync(TOOLS_CFG_FILE, 'utf8'))); } catch { /* defaults */ }
 function saveToolsCfg() { try { fs.mkdirSync(path.dirname(TOOLS_CFG_FILE), { recursive: true, mode: 0o700 }); fs.writeFileSync(TOOLS_CFG_FILE, JSON.stringify(TOOLS.CFG), { mode: 0o600 }); } catch (e) { console.warn('tools config save failed:', e.message); } }
 
@@ -249,13 +250,13 @@ const BAL = require('./balance');
 const EVT = require('./events');
 const GOALS = require('./goals');
 const MKT = require('./market');
-const MKT_FILE = path.join(__dirname, 'data', 'market-config.json');
+const MKT_FILE = path.join(DATA_DIR, 'market-config.json');
 try { MKT.setConfig(JSON.parse(fs.readFileSync(MKT_FILE, 'utf8'))); } catch { /* defaults */ }
 function saveMarketCfg() { try { fs.mkdirSync(path.dirname(MKT_FILE), { recursive: true, mode: 0o700 }); fs.writeFileSync(MKT_FILE, JSON.stringify(MKT.CFG), { mode: 0o600 }); } catch (e) { console.warn('market config save failed:', e.message); } }
-const EVT_FILE = path.join(__dirname, 'data', 'events-config.json');
+const EVT_FILE = path.join(DATA_DIR, 'events-config.json');
 try { EVT.setConfig(JSON.parse(fs.readFileSync(EVT_FILE, 'utf8'))); } catch { /* defaults */ }
 function saveEventsCfg() { try { fs.mkdirSync(path.dirname(EVT_FILE), { recursive: true, mode: 0o700 }); fs.writeFileSync(EVT_FILE, JSON.stringify(EVT.state()), { mode: 0o600 }); } catch (e) { console.warn('events config save failed:', e.message); } }
-const BAL_FILE = path.join(__dirname, 'data', 'balance-config.json');
+const BAL_FILE = path.join(DATA_DIR, 'balance-config.json');
 try { BAL.setConfig(JSON.parse(fs.readFileSync(BAL_FILE, 'utf8'))); } catch { /* defaults */ }
 function saveBalanceCfg() { try { fs.mkdirSync(path.dirname(BAL_FILE), { recursive: true, mode: 0o700 }); fs.writeFileSync(BAL_FILE, JSON.stringify(BAL.CFG), { mode: 0o600 }); } catch (e) { console.warn('balance config save failed:', e.message); } }
 
@@ -1747,7 +1748,9 @@ io.on('connection', socket => {
 
   // ---------- Demo Day ----------
   socket.on('pitchGet', ({ cid } = {}, cb) => {
-    const c = street?.companies[cid]; if (!c || typeof cb !== 'function') return;
+    if (typeof cb !== 'function') return;
+    // canvas and pitch are stripped from the public snapshot: only the company's founders may read them
+    const c = founderOf(cid); if (!c) return cb(null);
     cb({ canvas: c.canvas || {}, pitch: c.pitch || '', readiness: readiness(street, c), offer: c.offer || null,
       cooldowns: { demo: c.demoAt != null ? c.demoAt + SEED.demoDay.demoCooldown : 0, angel: c.angelAt != null ? c.angelAt + SEED.demoDay.angelCooldown : 0 }, granted: !!c.granted, day: street.day || 0 });
   });
@@ -2632,7 +2635,7 @@ admin.on('connection', socket => {
 
 // ---------- PERSISTENCE: rooms survive a server restart (data/rooms.json; swap for a database later) ----------
 // Everyone online at save time is stored as "offline": after a restart players come back with their resume token.
-const DATA_DIR = path.join(__dirname, 'data'), ROOMS_FILE = path.join(DATA_DIR, 'rooms.json'), ROOMS_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+const ROOMS_FILE = path.join(DATA_DIR, 'rooms.json'), ROOMS_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 function saveRooms() {
   try {
     const out = {};

@@ -62,12 +62,29 @@ npm start                       # .env otomatik yüklenir (Node >= 20.12)
 > `ADMIN_TOKEN` en az 12 karakter olmalıdır; yoksa sunucu başlamaz.
 > Sürekli çalışması için: `pm2 start server.js --name finbuu`
 
+## 🧪 Testler / Tests
+Testler Node 22+ ister (`node --test` glob desteği). Her test kendi sunucusunu boş bir port ve geçici bir `FINBUU_DATA_DIR` ile başlatır; `./data` hiç okunmaz ve yazılmaz.
+```bash
+npm test                       # unit + socket/HTTP entegrasyon (~10 sn)
+npx playwright install chromium  # yalnızca ilk sefer
+npm run test:e2e               # tarayıcı smoke testleri (~40 sn)
+```
+| Klasör | Kapsam |
+|---|---|
+| `test/unit` | `reports` (takvim, defter, analiz, CSV), `balance` (talep esnekliği, ayar sınırları), `auth` (ilk giriş, şifre değişimi, oturumlar) |
+| `test/integration` | Gerçek sunucuya socket.io: solo, şirket kurma, oda kur/katıl, PIN kilidi, sohbet, Demo Day yetkisi; admin HTTP API ve kaba kuvvet kilidi |
+| `test/e2e` | Playwright: solo + şirket, multiplayer iki oyuncu, yanlış PIN, Demo Day İş Modeli Kanvası, mobil düzen, admin girişi |
+
+CI: `.github/workflows/test.yml` her push ve PR'da çalışır. `FINBUU_DATA_DIR`, aynı makinede ikinci bir örnek çalıştırmak için de kullanılabilir.
+
 ## 🗂 Proje Yapısı / Structure
 ```
 server.js              # Game server, economy tick, NPC events, admin socket + HTTP API
 reports.js             # Game calendar, finance ledger, analysis, CSV export
 economy.js             # Real TR 2026 reference data -> coin economy (salaries, SGK, rent, fuel, cars)
 auth.js                # Admin email + password auth, forced first change, sessions
+paths.js               # Runtime data directory (./data, or FINBUU_DATA_DIR)
+test/                  # unit, integration (socket.io + HTTP) and e2e (Playwright) tests
 public/index.html      # Game client shell (HUD, advisor bar, finance panel)
 public/js/world.js     # Street renderer: buildings, interiors, people, ambient NPCs
 public/js/advisor.js   # Suggestion engine (OK / Next / Auto)

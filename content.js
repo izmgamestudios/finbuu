@@ -4,10 +4,11 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { DATA_DIR } = require('./paths');
 
 const NAMES = ['open-source-tools', 'grants', 'gamfed', 'guide'];
 const DEFAULT_DIR = path.join(__dirname, 'public', 'data');
-const OVERRIDE_DIR = path.join(__dirname, 'data', 'content');
+const OVERRIDE_DIR = path.join(DATA_DIR, 'content');
 const fileOf = (dir, name) => path.join(dir, name + '.json');
 
 class Bad extends Error {}
