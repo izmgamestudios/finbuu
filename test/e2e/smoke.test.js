@@ -29,7 +29,8 @@ async function openGame(opts = { viewport: { width: 1440, height: 900 } }) {
   page.on('pageerror', e => pageErrors.push(`pageerror: ${e.message}`));
   page.on('response', r => { if (r.status() >= 500) pageErrors.push(`${r.status()} ${r.url()}`); });
   await page.goto(srv.url);
-  await page.locator('#modalBody').waitFor({ state: 'visible' });
+  // ready once the server seed has filled the city list (the mode screen is drawn again at that moment)
+  await page.waitForFunction(() => document.querySelectorAll('#modalBody select option').length > 1);
   return page;
 }
 const modalText = page => page.locator('#modalBody').innerText();
@@ -93,6 +94,34 @@ test('multiplayer: host creates a room, guest joins with code + PIN, chat flows 
   await guest.locator('#chatInput').fill('Selam Ayşe');
   await guest.locator('#chatSend').click();
   await host.locator('#chatList', { hasText: 'Selam Ayşe' }).waitFor();
+});
+
+test('slow connection: what the player typed on the mode screen survives the late seed', async () => {
+  // Hold every server -> client socket frame until the form is filled, as on a slow network, then release them.
+  const ctx = await browser.newContext({ locale: 'tr-TR', viewport: { width: 1440, height: 900 } });
+  contexts.push(ctx);
+  let release;
+  const gate = new Promise(r => { release = r; });
+  await ctx.routeWebSocket(/\/socket\.io\//, ws => {
+    const server = ws.connectToServer();
+    server.onMessage(m => gate.then(() => ws.send(m)));
+    ws.onMessage(m => server.send(m));
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => pageErrors.push(`pageerror: ${e.message}`));
+  await page.goto(srv.url);
+  await page.locator('#modalBody input').first().waitFor({ state: 'visible' });
+
+  await page.locator('#modalBody input').first().fill('Yavaş Ağ');
+  await page.locator('#modalBody input[placeholder^="Oda kodu"]').fill('123456');
+  await page.locator('#modalBody input[placeholder="Şifre"]').fill('9876');
+  release();
+  // the seed re-renders the mode screen with the city list; wait until the cities are there
+  await page.waitForFunction(() => document.querySelectorAll('#modalBody select option').length > 1, null, { timeout: 10000 });
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#modalBody input').first().inputValue(), 'Yavaş Ağ');
+  assert.equal(await page.locator('#modalBody input[placeholder^="Oda kodu"]').inputValue(), '123456');
+  assert.equal(await page.locator('#modalBody input[placeholder="Şifre"]').inputValue(), '9876');
 });
 
 test('multiplayer: a wrong PIN keeps the player on the mode screen', async () => {
