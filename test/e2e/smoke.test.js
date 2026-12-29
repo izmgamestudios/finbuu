@@ -41,6 +41,15 @@ async function startSolo(page, name = 'Test Oyuncu') {
   await page.locator('#modalBody button', { hasText: 'Solo Başla' }).click();
   await page.waitForFunction(() => getComputedStyle(document.getElementById('modal')).display === 'none');
 }
+// every toast the page shows, in order, so a failing step can say what the game told the player
+async function recordToasts(page) {
+  await page.evaluate(() => {
+    window.__toasts = [];
+    const t = document.getElementById('toast');
+    new MutationObserver(() => window.__toasts.push(t.textContent)).observe(t, { childList: true, characterData: true, subtree: true });
+  });
+}
+
 async function foundViaAdvisor(page) {
   // "OK" on the first suggestion walks the avatar to the Digital Plaza and founds a home office there;
   // the finance panel's company picker (#finCompany) only gets an option once the server confirms the company.
@@ -83,8 +92,14 @@ test('multiplayer: host creates a room, guest joins with code + PIN, chat flows 
   await guest.locator('#modalBody input').first().fill('Mert');
   await guest.locator('#modalBody input[placeholder^="Oda kodu"]').fill(code);
   await guest.locator('#modalBody input[placeholder="Şifre"]').fill('4821');
+  await recordToasts(guest);
+  const sent = await guest.evaluate(() => [...document.querySelectorAll('#modalBody input')].map(i => `${i.placeholder}=${i.value}`));
   await guest.locator('#modalBody button', { hasText: 'Odaya Katıl' }).click();
-  await guest.locator('#roomInfo', { hasText: code }).waitFor();
+  await guest.locator('#roomInfo', { hasText: code }).waitFor({ timeout: 15000 }).catch(async e => {
+    // keep the evidence: what the form held, what the server answered, and the server's own log
+    throw new Error(`guest did not join ${code}. form: ${JSON.stringify(sent)}; toasts: ${JSON.stringify(await guest.evaluate(() => window.__toasts))}; ` +
+      `roomInfo: ${JSON.stringify(await guest.locator('#roomInfo').innerText().catch(() => null))}; modal: ${JSON.stringify((await modalText(guest)).slice(0, 300))}; server log tail: ${srv.logs().slice(-1500)}`, { cause: e });
+  });
   assert.match(await guest.locator('#roomInfo').innerText(), new RegExp(code));
 
   await host.locator('#chatInput').fill('Merhaba Mert');
