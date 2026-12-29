@@ -5,7 +5,12 @@
   "description": "Web-based multiplayer idle entrepreneurship game (side-scrolling street)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test --test-reporter=spec \"test/unit/**/*.test.js\" \"test/integration/**/*.test.js\"",
+    "test:unit": "node --test --test-reporter=spec \"test/unit/**/*.test.js\"",
+    "test:integration": "node --test --test-reporter=spec \"test/integration/**/*.test.js\"",
+    "test:e2e": "node --test --test-reporter=spec --test-concurrency=1 \"test/e2e/**/*.test.js\"",
+    "test:all": "npm test && npm run test:e2e"
   },
   "engines": {
     "node": ">=18"
@@ -15,5 +20,9 @@
     "express": "^4.19.2",
     "i18next": "^23.11.5",
     "socket.io": "^4.7.5"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "socket.io-client": "^4.8.4"
   }
 }
