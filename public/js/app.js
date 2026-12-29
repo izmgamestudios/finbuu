@@ -205,8 +205,23 @@ $('boardBtn').onclick = () => toggleBoard();
 const socket = io({ transports: ['websocket', 'polling'] });
 socket.on('seed', s => {
   seed = s; setStreet(s.street); setProjects(s.projects); buildings = layout(state); renderSeed();
-  if (!joined && modalOpen && $('modalBody').dataset.modes) showModes(); // seed (cities) arrived after the mode screen opened
+  if (!joined && modalOpen && $('modalBody').dataset.modes) redrawModesKeepingInput(); // seed (cities) arrived after the mode screen opened
 });
+// Re-render the mode screen without losing what the player already typed (name, room code, PIN, city, "listed" box).
+// Fields are matched by placeholder (falling back to position), since the form is rebuilt from the same template.
+function redrawModesKeepingInput() {
+  const fields = () => [...$('modalBody').querySelectorAll('input, select, textarea')];
+  const keyOf = (f, i) => (f.placeholder ? 'ph:' + f.placeholder : 'ix:' + f.tagName + i);
+  const typed = new Map(fields().map((f, i) => [keyOf(f, i), { value: f.value, checked: f.checked }]));
+  const focusedKey = (() => { const i = fields().indexOf(document.activeElement); return i >= 0 ? keyOf(document.activeElement, i) : null; })();
+  showModes();
+  fields().forEach((f, i) => {
+    const prev = typed.get(keyOf(f, i)); if (!prev) return;
+    if (f.type === 'checkbox' || f.type === 'radio') f.checked = prev.checked;
+    else if (f.tagName !== 'SELECT' || [...f.options].some(o => o.value === prev.value)) f.value = prev.value;
+    if (keyOf(f, i) === focusedKey) f.focus();
+  });
+}
 socket.on('state', s => {
   const now = performance.now();
   perf.syncTimes.push(now); if (perf.syncTimes.length > 10) perf.syncTimes.shift();
